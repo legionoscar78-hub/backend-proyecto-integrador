@@ -315,3 +315,66 @@ def test_el_nombre_del_medico_aparece_en_la_lista_y_en_el_historial(base):
     en_lista = api.cliente.get(URL, headers=ana).json()["items"][0]
     en_historial = api.cliente.get(f"/api/v1/historial/{paciente['id']}", headers=ana).json()["consultas"]["items"][0]
     assert en_lista["medico"]["nombre"] == en_historial["medico"]["nombre"] == "Ana"
+
+
+# ---------------------------------------------------------------- semáforo de urgencia
+
+@pytest.mark.parametrize("enviado, guardado", [("V", "V"), ("A", "A"), ("R", "R"), ("r", "R"), (" a ", "A")])
+def test_el_semaforo_se_guarda_en_mayuscula(base, enviado, guardado):
+    api, ana, paciente, enf = base
+    c = api.consulta(ana, paciente["id"], enf, semaforo=enviado)
+    assert c["semaforo"] == guardado
+    assert api.cliente.get(f"{URL}/{c['id']}", headers=ana).json()["semaforo"] == guardado
+
+
+def test_sin_semaforo_la_consulta_se_crea_y_queda_en_null(base):
+    api, ana, paciente, enf = base
+    assert api.consulta(ana, paciente["id"], enf)["semaforo"] is None
+
+
+@pytest.mark.parametrize("invalido", ["X", "verde", "VA", "", "1", 5, ["R"]])
+def test_un_semaforo_invalido_da_422_y_no_crea_la_consulta(base, invalido):
+    api, ana, paciente, enf = base
+    r = api.cliente.post(URL, headers=ana, json={"paciente_id": paciente["id"], "enfermedad_id": enf, "semaforo": invalido})
+    assert r.status_code == 422
+    assert api.cliente.get(URL, headers=ana).json()["total"] == 0
+
+
+def test_el_autor_corrige_el_semaforo_y_null_lo_borra(base):
+    api, ana, paciente, enf = base
+    c = api.consulta(ana, paciente["id"], enf, semaforo="V")
+    r = api.cliente.patch(f"{URL}/{c['id']}", headers=ana, json={"semaforo": "r"})
+    assert r.status_code == 200 and r.json()["semaforo"] == "R"
+    assert r.json()["notas"] == c["notas"]  # lo demás no cambia
+    r = api.cliente.patch(f"{URL}/{c['id']}", headers=ana, json={"semaforo": None})
+    assert r.status_code == 200 and r.json()["semaforo"] is None
+    assert api.cliente.patch(f"{URL}/{c['id']}", headers=ana, json={"semaforo": "Z"}).status_code == 422
+
+
+def test_otro_medico_no_puede_cambiar_el_semaforo(base):
+    api, ana, paciente, enf = base
+    luis = api.medico("dr.luis")
+    c = api.consulta(ana, paciente["id"], enf, semaforo="V")
+    assert api.cliente.patch(f"{URL}/{c['id']}", headers=luis, json={"semaforo": "R"}).status_code == 404
+    assert api.cliente.get(f"{URL}/{c['id']}", headers=ana).json()["semaforo"] == "V"
+
+
+def test_el_semaforo_viaja_con_la_llave_la_lista_y_el_historial(base):
+    api, ana, paciente, enf = base
+    luis = api.medico("dr.luis")
+    c = api.consulta(ana, paciente["id"], enf, semaforo="A")
+    assert api.cliente.post(ACCESO, headers=luis, json={"llave": c["llave"]}).json()["semaforo"] == "A"
+    assert api.cliente.get(URL, headers=ana).json()["items"][0]["semaforo"] == "A"
+    historial = api.cliente.get(f"/api/v1/historial/{paciente['id']}", headers=ana).json()
+    assert historial["consultas"]["items"][0]["semaforo"] == "A"
+
+
+def test_la_base_rechaza_un_semaforo_invalido_aunque_se_salte_la_api(base):
+    from sqlalchemy.exc import IntegrityError
+    api, ana, paciente, enf = base
+    c = api.consulta(ana, paciente["id"], enf)
+    from app.models import Consulta
+    with api.Sesion() as db:
+        db.get(Consulta, c["id"]).semaforo = "X"
+        with pytest.raises(IntegrityError):
+            db.commit()

@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    CheckConstraint, DateTime, ForeignKey, Identity, Index, Numeric, SmallInteger, String, Text,
+    CHAR, CheckConstraint, DateTime, ForeignKey, Identity, Index, Numeric, SmallInteger, String, Text,
     UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -22,6 +22,7 @@ class Consulta(Base):
         CheckConstraint("edad BETWEEN 0 AND 150", name="ck_consultas_edad"),
         CheckConstraint("peso IS NULL OR peso > 0", name="ck_consultas_peso"),
         CheckConstraint("altura IS NULL OR altura > 0", name="ck_consultas_altura"),
+        CheckConstraint("semaforo IS NULL OR semaforo IN ('V', 'A', 'R')", name="ck_consultas_semaforo"),
         Index("ix_consultas_medico", "medicoid"),
         Index("ix_consultas_paciente", "pacienteid"),
         Index("ix_consultas_enfermedad", "enfermedadid"),
@@ -48,6 +49,8 @@ class Consulta(Base):
     )
     llave: Mapped[str] = mapped_column(String(100))
     notas: Mapped[str | None] = mapped_column(Text)
+    # Semáforo de urgencia que captura el médico: V (verde), A (amarillo) o R (rojo). Las consultas anteriores no lo tienen.
+    semaforo: Mapped[str | None] = mapped_column(CHAR(1))
 
     medico: Mapped["Medico"] = relationship(back_populates="consultas")
     paciente: Mapped["Paciente"] = relationship(back_populates="consultas")

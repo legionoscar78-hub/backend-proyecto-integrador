@@ -75,7 +75,7 @@ def crear(db: Session, medico: Medico, datos: ConsultaCrear) -> Consulta:
     for _ in range(INTENTOS_DE_LLAVE):
         consulta = Consulta(
             medico_id=medico.id, paciente_id=datos.paciente_id, enfermedad_id=datos.enfermedad_id,
-            edad=edad, peso=datos.peso, altura=datos.altura, notas=datos.notas, llave=nueva_llave(),
+            edad=edad, peso=datos.peso, altura=datos.altura, notas=datos.notas, semaforo=datos.semaforo, llave=nueva_llave(),
         )
         try:
             consulta_repo.agregar(db, consulta)

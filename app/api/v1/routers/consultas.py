@@ -114,7 +114,7 @@ def corregir_consulta(
     consulta_id: int, datos: ConsultaActualizar,
     medico: Medico = Depends(get_current_medico), db: Session = Depends(get_db),
 ) -> Consulta:
-    """Corrige el diagnóstico, el peso, la altura o las notas. El paciente, la edad, la fecha y el folio no cambian."""
+    """Corrige el diagnóstico, el peso, la altura, las notas o el semáforo. El paciente, la edad, la fecha y el folio no cambian."""
     try:
         return servicio.actualizar(db, medico, consulta_id, datos)
     except servicio.ConsultaNoEncontrada:

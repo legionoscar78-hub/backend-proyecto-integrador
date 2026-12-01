@@ -24,11 +24,13 @@ La carpeta api es la capa presentación de nuestro proyecto en el caso del backe
 		- GET lista con ?desde=&hasta=&paciente_id=&limit=&offset=, GET /{id}, PATCH /{id} (reprogramar o cambiar paciente), DELETE /{id}
 	- consultas.py (implementado, /api/v1/consultas): una consulta guarda el diagnostico que confirma el medico
 		- POST registra (la edad se calcula con la fecha de nacimiento; se genera la llave de acceso). GET lista las PROPIAS
-		  con filtros paciente_id, enfermedad_id, desde, hasta. GET /{id} y PATCH /{id} (corregir diagnostico, peso, altura, notas): solo el autor
+		  con filtros paciente_id, enfermedad_id, desde, hasta. GET /{id} y PATCH /{id} (corregir diagnostico, peso, altura, notas, semaforo): solo el autor
 		- POST /acceso {llave}: abre en solo lectura la consulta de otro medico con la llave que le da el paciente. 404 si no coincide
 		  La llave tiene 8 caracteres (XXXX-XXXX, sin 0/O/1/I/L). Como es corta, las incorrectas tambien se limitan: 5 por medico
 		  (o 20 por IP) cada 15 min -> 429
 		- toda consulta trae medico {id, nombre, apellidos}: quien la atendio (tambien al abrirla con la llave). Sin usuario, ciudad ni firma
+		- semaforo (opcional): urgencia V (verde), A (amarillo) o R (rojo). Se acepta en minuscula y se guarda en mayuscula; otro valor
+		  da 422. Sale en todas las respuestas de consulta (null si no se capturo); en PATCH, null lo borra
 		- no hay DELETE: son parte del expediente
 	- catalogo.py (implementado, /api/v1/catalogo): GET /enfermedades (con su id para enfermedad_id), GET /enfermedades/{id} (con sus sintomas)
 	  y GET /sintomas (?solo_modelo=true: solo los que entiende el modelo). Sus nombres son los que acepta /ml/predecir

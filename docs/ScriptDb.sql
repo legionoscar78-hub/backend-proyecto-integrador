@@ -110,6 +110,7 @@ CREATE TABLE Consultas (
     FechaConsulta  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Llave          VARCHAR(100) NOT NULL,
     Notas          TEXT,
+    Semaforo       CHAR(1),                 -- urgencia: V verde, A amarillo, R rojo
     CONSTRAINT pk_consultas PRIMARY KEY (ConsultaID),
     CONSTRAINT uq_consultas_llave UNIQUE (Llave),
     CONSTRAINT fk_consultas_medico     FOREIGN KEY (MedicoID)
@@ -123,7 +124,8 @@ CREATE TABLE Consultas (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT ck_consultas_edad   CHECK (Edad BETWEEN 0 AND 150),
     CONSTRAINT ck_consultas_peso   CHECK (Peso   IS NULL OR Peso   > 0),
-    CONSTRAINT ck_consultas_altura CHECK (Altura IS NULL OR Altura > 0)
+    CONSTRAINT ck_consultas_altura CHECK (Altura IS NULL OR Altura > 0),
+    CONSTRAINT ck_consultas_semaforo CHECK (Semaforo IS NULL OR Semaforo IN ('V', 'A', 'R'))
 );
 
 -- Enfermedades (1) ---< EnfermedadesDetalle >--- (1) Sintomas

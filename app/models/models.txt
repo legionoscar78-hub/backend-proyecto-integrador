@@ -14,6 +14,8 @@ Notas del diseno
 - consultas.llave es la clave de acceso: las consultas estan ocultas a los demas medicos, pero si el paciente le da la llave a
   otro medico, este puede abrirla (solo lectura). La genera el servidor al azar (ver consulta_service.py)
 - consultas guarda el diagnostico que confirma el medico (enfermedadid), no la prediccion del modelo.
+- consultas.semaforo (CHAR(1)): urgencia que captura el medico, V verde, A amarillo o R rojo. Admite NULL: las consultas anteriores
+  a la migracion 0004 no lo tienen. Una restriccion CHECK de la base rechaza cualquier otro valor.
   Las predicciones no se guardan en la BD: el endpoint /api/v1/ml/predecir no tiene estado.
 - Los nombres del catalogo estan en espanol (sintomas.nombresintoma, enfermedades.nombreenfermedad).
   Las 99 enfermedades del modelo llevan en descripcion el codigo y texto CIE-10. El modelo conoce

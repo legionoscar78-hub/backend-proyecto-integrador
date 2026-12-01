@@ -1,8 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 from app.schemas.paciente import PacienteResumen
 
@@ -10,6 +10,12 @@ from app.schemas.paciente import PacienteResumen
 Peso = Annotated[Decimal, Field(gt=0, le=500, max_digits=5, decimal_places=2, description="Kilogramos")]
 Altura = Annotated[Decimal, Field(gt=0, le=2.5, max_digits=3, decimal_places=2, description="Metros, por ejemplo 1.72")]
 Notas = Annotated[str, StringConstraints(strip_whitespace=True, max_length=5000)]
+# Semáforo de urgencia: V (verde), A (amarillo) o R (rojo). Se acepta en minúscula y se guarda en mayúscula.
+Semaforo = Annotated[
+    Literal["V", "A", "R"],
+    BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v),
+    Field(description="Urgencia: V verde, A amarillo, R rojo"),
+]
 
 
 class ConsultaCrear(BaseModel):
@@ -18,6 +24,7 @@ class ConsultaCrear(BaseModel):
     peso: Peso | None = None
     altura: Altura | None = None
     notas: Notas | None = None
+    semaforo: Semaforo | None = None
     # La edad no se envía: se calcula con la fecha de nacimiento del paciente el día de la consulta
 
 
@@ -29,12 +36,13 @@ class AccesoPorLlave(BaseModel):
 
 class ConsultaActualizar(BaseModel):
     """Corregir el diagnóstico o los datos de la consulta. Solo cambia lo que se envía;
-    peso, altura y notas se borran enviándolos como null."""
+    peso, altura, notas y semáforo se borran enviándolos como null."""
 
     enfermedad_id: int | None = Field(default=None, gt=0)
     peso: Peso | None = None
     altura: Altura | None = None
     notas: Notas | None = None
+    semaforo: Semaforo | None = None
 
     @model_validator(mode="after")
     def _enfermedad_no_puede_ser_null_y_algo_que_cambiar(self):
@@ -76,3 +84,4 @@ class ConsultaSalida(BaseModel):
     peso: float | None
     altura: float | None
     notas: str | None
+    semaforo: str | None = Field(description="Urgencia: V verde, A amarillo, R rojo; null si no se capturó")
